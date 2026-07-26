@@ -13,19 +13,17 @@ use ratatui::prelude::*;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
-use steel::SteelServer;
 use steel_core::server::Server;
 use tokio::select;
 use tokio::sync::{Notify, mpsc};
 use tokio_util::sync::CancellationToken;
-use tokio_util::task::TaskTracker;
-use tracing::{error, info};
 use tui_input::Input;
 use tui_input::backend::crossterm::EventHandler;
 use tui_scrollview::{ScrollView, ScrollViewState, ScrollbarVisibility};
 
 static REDRAW: Notify = Notify::const_new();
 
+pub mod lifecycle;
 pub(crate) mod logger;
 
 pub use logger::{Logger, TuiLoggerWriter};
@@ -153,52 +151,6 @@ impl SteelApp {
             MouseEventKind::ScrollUp => self.scroll_up(),
             _ => self.redraw = false,
         }
-    }
-
-    /// Starts the steel server
-    pub async fn start_server(mut steel_server: SteelServer) -> anyhow::Result<()> {
-        let server = steel_server.server.clone();
-        let task_tracker = TaskTracker::new();
-
-        steel_server.start(task_tracker.clone()).await;
-        info!("Waiting for pending tasks...");
-
-        task_tracker.close();
-        task_tracker.wait().await;
-
-        for world in server.worlds.values() {
-            world.chunk_map.task_tracker.close();
-            world.chunk_map.task_tracker.wait().await;
-        }
-
-        // Save all dirty chunks before shutdown
-        info!("Saving world data...");
-        let mut total_saved = 0;
-        for world in server.worlds.values() {
-            world.cleanup(&mut total_saved).await;
-        }
-        info!("Saved {total_saved} chunks");
-
-        // Save all player data before shutdown
-        info!("Saving player data...");
-        let mut players_to_save = Vec::new();
-        for world in server.worlds.values() {
-            world.players.iter_players(|_, player| {
-                players_to_save.push(player.clone());
-                true
-            });
-        }
-        match server.player_data_storage.save_all(&players_to_save).await {
-            Ok(count) => info!("Saved {count} players"),
-            Err(e) => error!("Failed to save player data: {e}"),
-        }
-
-        info!("Server stopped");
-        LOGGER.lock().push(Text::raw(""));
-        LOGGER
-            .lock()
-            .push("Press Ctrl+C again to exit.".white().bold().into());
-        Ok(())
     }
 
     /// Starts the steel tui application
