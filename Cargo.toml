@@ -13,6 +13,12 @@ panic = "abort"
 inherits = "release"
 debug = true
 
+[profile.steel]
+inherits = "dev"
+
+[profile.steel.package."*"]
+opt-level = 2
+
 [features]
 default = ["mimalloc"]
 mimalloc = ["dep:mimalloc"]
