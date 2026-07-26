@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::thread;
 use steel::SteelServer;
-use steel::config::{LogConfig, LogTimeFormat, SteelConfig, load_or_create};
+use steel::config::{LogTimeFormat, SteelConfig, load_or_create};
 use steel_tui::{Logger, SteelApp, TuiLoggerWriter};
 use steel_utils::logger::STEEL_LOGGER;
 use steel_utils::text::DisplayResolutor;
@@ -25,11 +25,7 @@ fn init_logger(config: &SteelConfig) {
         .with_default_directive(tracing::Level::INFO.into())
         .from_env_lossy();
 
-    let log = config.log.clone().unwrap_or(LogConfig {
-        time: LogTimeFormat::Uptime,
-        module_path: false,
-        extra: false,
-    });
+    let log = config.log.as_ref().unwrap();
 
     let fmt_layer = fmt::layer()
         .with_ansi_sanitization(false)

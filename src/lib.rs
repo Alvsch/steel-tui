@@ -28,9 +28,6 @@ static REDRAW: Notify = Notify::const_new();
 
 pub(crate) mod logger;
 
-#[cfg(feature = "plugin")]
-mod plugin;
-
 pub use logger::{Logger, TuiLoggerWriter};
 use steel_core::command::sender::CommandSender;
 
@@ -107,11 +104,7 @@ impl SteelApp {
             return;
         }
         LOGGER.lock().push(Text::raw(format!("> {command}")));
-        self.server.command_dispatcher.read().handle_command(
-            CommandSender::Console,
-            command,
-            &self.server,
-        );
+        self.server.submit_command(CommandSender::Console, command).expect("command queue full");
     }
 
     fn handle_key(&mut self, event: KeyEvent) {
@@ -164,74 +157,6 @@ impl SteelApp {
     pub async fn start_server(mut steel_server: SteelServer) -> anyhow::Result<()> {
         let server = steel_server.server.clone();
         let task_tracker = TaskTracker::new();
-
-        #[cfg(feature = "plugin")]
-        match plugin::init("plugins").await {
-            Ok((host, api)) => {
-                tokio::spawn(async move {
-                    while let Ok(event) = api.recv_async().await {
-                        match event {
-                            steel_core::PluginApi::PlayerJoinEvent(player) => {
-                                use steel_host::interface::objects;
-                                use steel_plugin_sdk::{event::PlayerJoinEvent, objects::Handle};
-
-                                let key = host
-                                    .state
-                                    .register_object_handler(objects::make_player_handler(player))
-                                    .await;
-
-                                let event = PlayerJoinEvent {
-                                    player: Handle::from_raw(key),
-                                };
-
-                                host.state
-                                    .handler_registry
-                                    .read()
-                                    .await
-                                    .dispatch_topic(&event)
-                                    .await
-                                    .context("failed to dispatch topic")?;
-
-                                host.state
-                                    .unregister_object_handler(key)
-                                    .await
-                                    .context("failed to unregister object")?;
-                            }
-                            steel_core::PluginApi::PlayerLeaveEvent(player) => {
-                                use steel_host::interface::objects;
-                                use steel_plugin_sdk::{event::PlayerLeaveEvent, objects::Handle};
-
-                                let key = host
-                                    .state
-                                    .register_object_handler(objects::make_player_handler(player))
-                                    .await;
-
-                                let event = PlayerLeaveEvent {
-                                    player: Handle::from_raw(key),
-                                };
-
-                                host.state
-                                    .handler_registry
-                                    .read()
-                                    .await
-                                    .dispatch_topic(&event)
-                                    .await
-                                    .context("failed to dispatch topic")?;
-
-                                host.state
-                                    .unregister_object_handler(key)
-                                    .await
-                                    .context("failed to unregister object")?;
-                            }
-                        }
-                    }
-                    anyhow::Result::<()>::Ok(())
-                });
-            }
-            Err(err) => {
-                error!("Failed to initialize the plugin system: {err:?}");
-            }
-        }
 
         steel_server.start(task_tracker.clone()).await;
         info!("Waiting for pending tasks...");
