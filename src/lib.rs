@@ -104,7 +104,9 @@ impl SteelApp {
             return;
         }
         LOGGER.lock().push(Text::raw(format!("> {command}")));
-        self.server.submit_command(CommandSender::Console, command).expect("command queue full");
+        self.server
+            .submit_command(CommandSender::Console, command)
+            .expect("command queue full");
     }
 
     fn handle_key(&mut self, event: KeyEvent) {
