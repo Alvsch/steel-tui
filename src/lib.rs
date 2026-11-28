@@ -32,6 +32,12 @@ static REDRAW: Notify = Notify::const_new();
 pub use logger::{Logger, TuiLoggerWriter};
 use steel_core::command::sender::CommandSender;
 
+fn restore_terminal() {
+    let _ = std::io::stdout().execute(DisableBracketedPaste);
+    let _ = std::io::stdout().execute(DisableMouseCapture);
+    let _ = ratatui::try_restore();
+}
+
 #[derive(Debug)]
 enum AppEvent {
     UiEvent(Event),
@@ -168,11 +174,13 @@ impl SteelApp {
             .execute(EnableBracketedPaste)
             .context("failed to enable bracketed paste")?;
 
-        let mut terminal = DropGuard::new(terminal, |mut terminal| {
-            let _ = terminal.backend_mut().execute(DisableBracketedPaste);
-            let _ = terminal.backend_mut().execute(DisableMouseCapture);
-            let _ = ratatui::try_restore();
-        });
+        let original_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore_terminal();
+            original_hook(info);
+        }));
+
+        let mut terminal = DropGuard::new(terminal, |_| restore_terminal());
 
         while !self.token.is_cancelled() {
             self.draw(&mut terminal)?;
