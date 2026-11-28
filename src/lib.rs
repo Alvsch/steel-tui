@@ -1,5 +1,10 @@
 //! `SteelTui` application made using ratatui
 
+pub mod lifecycle;
+pub(crate) mod logger;
+#[cfg(feature = "plugin")]
+mod plugin;
+
 use crate::logger::LOGGER;
 use anyhow::Context;
 use ratatui::DefaultTerminal;
@@ -22,9 +27,6 @@ use tui_input::backend::crossterm::EventHandler;
 use tui_scrollview::{ScrollView, ScrollViewState, ScrollbarVisibility};
 
 static REDRAW: Notify = Notify::const_new();
-
-pub mod lifecycle;
-pub(crate) mod logger;
 
 pub use logger::{Logger, TuiLoggerWriter};
 use steel_core::command::sender::CommandSender;

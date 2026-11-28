@@ -22,7 +22,23 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
 
     let task_tracker = TaskTracker::new();
 
+    #[cfg(feature = "plugin")]
+    let plugins = crate::plugin::init_plugin(
+        "plugins",
+        task_tracker.clone(),
+        steel.cancel_token.child_token(),
+    )
+    .await
+    .map_err(|err| err.to_string())?;
+
     steel.start(task_tracker.clone()).await;
+
+    #[cfg(feature = "plugin")]
+    for handle in plugins {
+        if let Err(err) = handle.disable().await {
+            tracing::error!("error when disabling {}: {err}", handle.name());
+        }
+    }
 
     tracing::info!("Waiting for pending tasks...");
 

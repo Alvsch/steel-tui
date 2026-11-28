@@ -20,8 +20,9 @@ inherits = "dev"
 opt-level = 2
 
 [features]
-default = ["mimalloc"]
+default = ["mimalloc", "plugin"]
 mimalloc = ["dep:mimalloc"]
+plugin = []
 
 [dependencies]
 steel = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
@@ -67,7 +68,7 @@ cast_sign_loss = "allow"
 cast_possible_wrap = "allow"
 cast_possible_truncation = "allow"
 cast_precision_loss = "allow"
-absolute_paths = "warn"
+# absolute_paths = "warn"
 missing_const_for_fn = "warn"
 
 all = { level = "warn", priority = -1 }
