@@ -15,6 +15,7 @@ use ratatui::crossterm::event::{
 use ratatui::crossterm::{ExecutableCommand, event};
 use ratatui::layout::Constraint;
 use ratatui::prelude::*;
+use std::mem::DropGuard;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
@@ -167,6 +168,18 @@ impl SteelApp {
             .execute(EnableBracketedPaste)
             .context("failed to enable bracketed paste")?;
 
+        let mut terminal = DropGuard::new(terminal, |mut terminal| {
+            terminal
+                .backend_mut()
+                .execute(DisableBracketedPaste)
+                .expect("failed to disable bracketed paste");
+            terminal
+                .backend_mut()
+                .execute(DisableMouseCapture)
+                .expect("failed to disable bracketed paste");
+            ratatui::try_restore().expect("failed to restore terminal");
+        });
+
         while !self.token.is_cancelled() {
             self.draw(&mut terminal)?;
 
@@ -199,16 +212,6 @@ impl SteelApp {
                 AppEvent::UiEvent(_) => (),
             }
         }
-
-        terminal
-            .backend_mut()
-            .execute(DisableBracketedPaste)
-            .context("failed to disable bracketed paste")?;
-        terminal
-            .backend_mut()
-            .execute(DisableMouseCapture)
-            .context("failed to disable bracketed paste")?;
-        ratatui::try_restore().context("failed to restore terminal")?;
         Ok(())
     }
 }
