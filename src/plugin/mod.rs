@@ -2,11 +2,10 @@ use std::{path::PathBuf, sync::Arc};
 
 use steel_host::{Plugin, PluginHost, discover_plugins};
 use tokio::fs;
-use tokio_util::{sync::CancellationToken, task::TaskTracker};
+use tokio_util::sync::CancellationToken;
 
 pub async fn init_plugin(
     path: impl Into<PathBuf>,
-    task_tracker: TaskTracker,
     cancel: CancellationToken,
 ) -> anyhow::Result<Vec<Arc<Plugin>>> {
     let path = path.into();
@@ -23,7 +22,7 @@ pub async fn init_plugin(
     }
 
     let rx = steel_core::plugin_api::init_api();
-    task_tracker.spawn(async move {
+    tokio::spawn(async move {
         loop {
             tokio::select! {
                 () = cancel.cancelled() => {
