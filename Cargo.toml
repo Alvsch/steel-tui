@@ -52,6 +52,7 @@ uuid = { version = "1.29.3", features = ["v4"] }
 
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["chrono"] }
+tracing-appender = "0.2"
 
 [lints.rust]
 missing_docs = "warn"

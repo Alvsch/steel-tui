@@ -1,7 +1,8 @@
 //! `SteelTui` application made using ratatui
 
 pub mod lifecycle;
-pub(crate) mod logger;
+mod logger;
+mod logging;
 #[cfg(feature = "plugin")]
 mod plugin;
 
@@ -19,6 +20,7 @@ use std::mem::DropGuard;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
+use steel_core::command::sender::CommandSender;
 use steel_core::server::Server;
 use tokio::select;
 use tokio::sync::{Notify, mpsc};
@@ -29,8 +31,7 @@ use tui_scrollview::{ScrollView, ScrollViewState, ScrollbarVisibility};
 
 static REDRAW: Notify = Notify::const_new();
 
-pub use logger::{Logger, TuiLoggerWriter};
-use steel_core::command::sender::CommandSender;
+pub use crate::logging::init_logger;
 
 fn restore_terminal() {
     let _ = std::io::stdout().execute(DisableBracketedPaste);

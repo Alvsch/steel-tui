@@ -11,4 +11,5 @@ steel-flint/.cache
 /players
 /plugins
 /saves
-
+/logs
+/.logs
