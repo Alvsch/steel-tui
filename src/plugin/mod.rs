@@ -26,7 +26,7 @@ pub async fn init_plugin(
     task_tracker.spawn(async move {
         loop {
             tokio::select! {
-                _ = cancel.cancelled() => {
+                () = cancel.cancelled() => {
                     break
                 }
                 result = rx.recv_async() => {

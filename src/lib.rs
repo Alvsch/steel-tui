@@ -169,15 +169,9 @@ impl SteelApp {
             .context("failed to enable bracketed paste")?;
 
         let mut terminal = DropGuard::new(terminal, |mut terminal| {
-            terminal
-                .backend_mut()
-                .execute(DisableBracketedPaste)
-                .expect("failed to disable bracketed paste");
-            terminal
-                .backend_mut()
-                .execute(DisableMouseCapture)
-                .expect("failed to disable bracketed paste");
-            ratatui::try_restore().expect("failed to restore terminal");
+            let _ = terminal.backend_mut().execute(DisableBracketedPaste);
+            let _ = terminal.backend_mut().execute(DisableMouseCapture);
+            let _ = ratatui::try_restore();
         });
 
         while !self.token.is_cancelled() {
