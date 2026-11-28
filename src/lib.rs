@@ -103,7 +103,7 @@ impl SteelApp {
         }
         LOGGER.lock().push(Text::raw(format!("> {command}")));
         self.server
-            .submit_command(CommandSender::Console, command)
+            .submit_command(CommandSender::Console, command, None)
             .expect("command queue full");
     }
 

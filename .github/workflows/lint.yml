@@ -19,7 +19,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@nightly
         with:
-          toolchain: nightly-2026-07-23
+          toolchain: nightly-2026-11-17
           components: rustfmt, clippy
 
       - name: Cache cargo artifacts

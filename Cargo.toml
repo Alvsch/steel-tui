@@ -24,36 +24,38 @@ default = ["mimalloc"]
 mimalloc = ["dep:mimalloc"]
 
 [dependencies]
-steel = { git = "https://github.com/Steel-Foundation/SteelMC" }
-steel-core = { git = "https://github.com/Steel-Foundation/SteelMC" }
-steel-utils = { git = "https://github.com/Steel-Foundation/SteelMC" }
+steel = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
 text_components = { git = "https://github.com/Steel-Foundation/TextComponents", rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b", features = [
     "custom",
     "nbt",
     "serde",
 ] }
 
-ratatui = "0.30.2"
-ansi-to-tui = "8.0.1"
-tui-input = "0.15.3"
-tui-scrollview = "0.6.7"
+# plugin
+steel-host = { git = "https://github.com/Alvsch/steel-plugin", rev = "8fa1514315acce62e13787882156f4bb7039112a" }
 
-tokio = "1.53.1"
-tokio-util = "0.7.19"
+ratatui = "0.30.2"
+ansi-to-tui = "9.0.0"
+tui-input = "0.15.5"
+tui-scrollview = "0.6.8"
+
+tokio = "1.54.1"
+tokio-util = "0.7.20"
 mimalloc = { version = "0.1.52", optional = true }
 rmp-serde = { version = "1.3.1", optional = true }
-anyhow = "1.0.104"
+anyhow = "1.0"
 replace_with = "0.1.8"
-flume = "0.12.0"
-uuid = { version = "1.24.0", features = ["v4"] }
+uuid = { version = "1.29.3", features = ["v4"] }
 
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["chrono"] }
 
-[workspace.lints.rust]
+[lints.rust]
 missing_docs = "warn"
 
-[workspace.lints.clippy]
+[lints.clippy]
 single_call_fn = "allow"
 multiple_inherent_impl = "allow"
 shadow_unrelated = "allow"

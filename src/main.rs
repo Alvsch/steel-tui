@@ -26,7 +26,10 @@ fn init_logger(config: &SteelConfig) {
         .with_default_directive(tracing::Level::INFO.into())
         .from_env_lossy();
 
-    let log = config.log.as_ref().unwrap();
+    let log = config
+        .log
+        .as_ref()
+        .expect("missing LogConfig in SteelConfig");
 
     let fmt_layer = fmt::layer()
         .with_ansi_sanitization(false)

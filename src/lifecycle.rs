@@ -1,3 +1,4 @@
+//! Server lifecycle management for the steel minecraft server.
 use std::sync::Arc;
 
 use ratatui::{style::Stylize, text::Text};
@@ -10,6 +11,7 @@ use tokio_util::task::TaskTracker;
 
 use crate::logger::LOGGER;
 
+/// Start the steel minecraft server
 pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
     let server = steel.server.clone();
 
@@ -17,9 +19,6 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
         shutdown_worlds(&server).await;
         return Ok(());
     }
-
-    // TODO: figure out of we needs this
-    // steel::SERVER.set(steel.server.clone()).ok();
 
     let task_tracker = TaskTracker::new();
 
@@ -80,7 +79,7 @@ async fn shutdown_worlds(server: &Arc<Server>) {
     tracing::info!("Saving player data...");
     let mut saved = 0;
     for (player, domain, data) in players_to_save {
-        let uuid = player.gameprofile.id;
+        let uuid = player.gameprofile.id();
         match server
             .player_data_storage
             .save_domain_data(&domain, uuid, &data)
