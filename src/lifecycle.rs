@@ -23,15 +23,7 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
     let task_tracker = TaskTracker::new();
 
     #[cfg(feature = "plugin")]
-    let (plugins, cancel) = {
-        use tokio_util::sync::CancellationToken;
-
-        let cancel = CancellationToken::new();
-        let plugins = crate::plugin::init_plugin("plugins", cancel.clone())
-            .await
-            .map_err(|err| err.to_string())?;
-        (plugins, cancel)
-    };
+    let plugins = crate::plugin::init_plugin("plugins").map_err(|err| err.to_string())?;
 
     steel.start(task_tracker.clone()).await;
 
@@ -45,11 +37,10 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
     #[cfg(feature = "plugin")]
     {
         for handle in plugins {
-            if let Err(err) = handle.disable().await {
+            if let Err(err) = handle.disable() {
                 tracing::error!("error when disabling {}: {err}", handle.name());
             }
         }
-        cancel.cancel();
     }
 
     tracing::info!("Server stopped");

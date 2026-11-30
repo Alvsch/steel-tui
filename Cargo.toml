@@ -25,9 +25,9 @@ mimalloc = ["dep:mimalloc"]
 plugin = []
 
 [dependencies]
-steel = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
-steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
-steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "5d1302cf582f893e87967c603e53c17ad81b5778" }
+steel = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
 text_components = { git = "https://github.com/Steel-Foundation/TextComponents", rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b", features = [
     "custom",
     "nbt",
@@ -35,7 +35,7 @@ text_components = { git = "https://github.com/Steel-Foundation/TextComponents", 
 ] }
 
 # plugin
-steel-host = { git = "https://github.com/Alvsch/steel-plugin", rev = "8fa1514315acce62e13787882156f4bb7039112a" }
+steel-host = { git = "https://github.com/Alvsch/steel-plugin" }
 
 ratatui = "0.30.2"
 ansi-to-tui = "9.0.0"
