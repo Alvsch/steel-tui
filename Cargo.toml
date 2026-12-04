@@ -25,9 +25,9 @@ mimalloc = ["dep:mimalloc"]
 plugin = []
 
 [dependencies]
-steel = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
-steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
-steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
+steel = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
 text_components = { git = "https://github.com/Steel-Foundation/TextComponents", rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b", features = [
     "custom",
     "nbt",

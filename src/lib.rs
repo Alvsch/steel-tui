@@ -1,4 +1,5 @@
 //! `SteelTui` application made using ratatui
+#![recursion_limit = "256"]
 
 pub mod lifecycle;
 mod logger;

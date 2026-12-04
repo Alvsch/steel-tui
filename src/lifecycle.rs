@@ -7,12 +7,23 @@ use steel_core::{
     player::{player_data::PersistentPlayerData, player_data_storage::GlobalPlayerData},
     server::Server,
 };
+#[cfg(feature = "plugin")]
+use steel_host::Plugin;
 use tokio_util::task::TaskTracker;
 
 use crate::logger::LOGGER;
 
+#[cfg(feature = "plugin")]
+/// Initialize plugins before constructing the server.
+pub fn init_plugins() -> Vec<Arc<Plugin>> {
+    crate::plugin::init_plugin("plugins")
+}
+
 /// Start the steel minecraft server
-pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
+pub async fn run_server(
+    mut steel: SteelServer,
+    #[cfg(feature = "plugin")] plugins: Vec<Arc<Plugin>>,
+) -> Result<(), String> {
     let server = steel.server.clone();
 
     if !server.prepare_spawn_area().await {
@@ -23,7 +34,14 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
     let task_tracker = TaskTracker::new();
 
     #[cfg(feature = "plugin")]
-    let plugins = crate::plugin::init_plugin("plugins").map_err(|err| err.to_string())?;
+    {
+        for handle in &plugins {
+            tracing::info!(plugin = %handle.name(), "Enabling plugin");
+            if let Err(err) = handle.enable() {
+                tracing::error!("error when enabling {}: {err}", handle.name());
+            }
+        }
+    }
 
     steel.start(task_tracker.clone()).await;
 
@@ -37,6 +55,7 @@ pub async fn run_server(mut steel: SteelServer) -> Result<(), String> {
     #[cfg(feature = "plugin")]
     {
         for handle in plugins {
+            tracing::info!(plugin = %handle.name(), "Disabling plugin");
             if let Err(err) = handle.disable() {
                 tracing::error!("error when disabling {}: {err}", handle.name());
             }

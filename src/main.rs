@@ -1,10 +1,12 @@
 //! Main entry point for the Steel Minecraft server with a TUI.
+
 use std::num::NonZero;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread;
 use steel::config::SteelConfig;
 use steel::{SteelServer, config};
+use steel_core::command::CommandRegistry;
 use steel_tui::SteelApp;
 use steel_tui::init_logger;
 use steel_tui::lifecycle::run_server;
@@ -76,9 +78,34 @@ async fn main_async(chunk_runtime: Arc<Runtime>, steel_config: SteelConfig) {
     let _g = init_logger(&steel_config);
 
     let server_token = cancel_token.child_token();
-    let steel_server = SteelServer::new(chunk_runtime, server_token.clone(), steel_config)
-        .await
-        .expect("failed to create steel server");
+
+    #[cfg(feature = "plugin")]
+    let plugins = steel_tui::lifecycle::init_plugins();
+
+    #[cfg(feature = "plugin")]
+    let registry = {
+        tracing::info!(plugin_count = plugins.len(), "Registering plugin commands");
+        let mut registry = CommandRegistry::new();
+        for plugin in &plugins {
+            for command in plugin.register_commands().into_iter().flatten() {
+                if let Err(err) = registry.register(command) {
+                    tracing::error!(
+                        plugin = %plugin.name(),
+                        error = %err,
+                        "Failed to register plugin command"
+                    );
+                }
+            }
+        }
+        registry
+    };
+    #[cfg(not(feature = "plugin"))]
+    let registry = CommandRegistry::new();
+
+    let steel_server =
+        SteelServer::new_with_commands(chunk_runtime, server_token.clone(), steel_config, registry)
+            .await
+            .expect("failed to create steel server");
 
     let mut steel_app = SteelApp::new(
         steel_server.server.clone(),
@@ -89,9 +116,13 @@ async fn main_async(chunk_runtime: Arc<Runtime>, steel_config: SteelConfig) {
         steel_app.run().await.expect("error while running server");
     });
 
-    run_server(steel_server)
-        .await
-        .expect("failed to start server");
+    run_server(
+        steel_server,
+        #[cfg(feature = "plugin")]
+        plugins,
+    )
+    .await
+    .expect("failed to start server");
 
     app_handle.await.expect("error while awaiting app");
 }
