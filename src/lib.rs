@@ -31,6 +31,7 @@ use tui_input::backend::crossterm::EventHandler;
 use tui_scrollview::{ScrollView, ScrollViewState, ScrollbarVisibility};
 
 static REDRAW: Notify = Notify::const_new();
+const UI_EVENT_BATCH_SIZE: usize = 64;
 
 pub use crate::logging::init_logger;
 
@@ -69,7 +70,7 @@ impl SteelApp {
         token: CancellationToken,
         server_token: CancellationToken,
     ) -> Self {
-        let (tx, rx) = mpsc::channel(1);
+        let (tx, rx) = mpsc::channel(UI_EVENT_BATCH_SIZE);
         let event_token = token.child_token();
         thread::spawn(move || {
             while !event_token.is_cancelled() {
@@ -96,7 +97,6 @@ impl SteelApp {
 
     fn draw(&mut self, terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
         if !self.redraw {
-            self.redraw = true;
             return Ok(());
         }
 
@@ -104,6 +104,7 @@ impl SteelApp {
             frame.render_widget(&mut *self, frame.area());
             frame.set_cursor_position(self.cursor_position);
         })?;
+        self.redraw = false;
         Ok(())
     }
 
@@ -122,6 +123,8 @@ impl SteelApp {
         if !event.is_press() {
             return;
         }
+
+        self.redraw = true;
 
         if event.code == KeyCode::Char('c') && event.modifiers.contains(KeyModifiers::CONTROL) {
             if self.server_token.is_cancelled() {
@@ -149,6 +152,7 @@ impl SteelApp {
     }
 
     const fn scroll_up(&mut self) {
+        self.redraw = true;
         self.scroll_bottom = false;
         self.scroll_view_state.scroll_up();
     }
@@ -156,11 +160,35 @@ impl SteelApp {
     const fn handle_mouse(&mut self, event: MouseEvent) {
         match event.kind {
             MouseEventKind::ScrollDown if event.modifiers.contains(KeyModifiers::CONTROL) => {
+                self.redraw = true;
                 self.scroll_bottom = true;
             }
-            MouseEventKind::ScrollDown => self.scroll_view_state.scroll_down(),
+            MouseEventKind::ScrollDown => {
+                self.redraw = true;
+                self.scroll_view_state.scroll_down();
+            }
             MouseEventKind::ScrollUp => self.scroll_up(),
-            _ => self.redraw = false,
+            _ => (),
+        }
+    }
+
+    fn handle_app_event(&mut self, event: AppEvent) {
+        match event {
+            AppEvent::UiEvent(Event::Key(event)) => self.handle_key(event),
+            AppEvent::UiEvent(Event::Mouse(event)) => self.handle_mouse(event),
+            AppEvent::UiEvent(Event::Paste(paste)) => {
+                let mut value = self.input.value_and_reset();
+                value.push_str(&paste);
+
+                replace_with::replace_with(
+                    &mut self.input,
+                    || Input::new(String::new()),
+                    |input| input.with_value(value),
+                );
+                self.redraw = true;
+            }
+            AppEvent::UiEvent(Event::Resize(_, _)) => self.redraw = true,
+            AppEvent::UiEvent(_) => (),
         }
     }
 
@@ -190,30 +218,34 @@ impl SteelApp {
             let event = select! {
                 biased;
                 event = self.event_rx.recv() => {
-                    if let Some(event) = event { event } else {
+                    if let Some(event) = event { Some(event) } else {
                         self.token.cancel();
                         break;
                     }
                 }
                 () = REDRAW.notified() => {
-                    continue;
+                    self.redraw = true;
+                    None
                 }
             };
 
-            match event {
-                AppEvent::UiEvent(Event::Key(event)) => self.handle_key(event),
-                AppEvent::UiEvent(Event::Mouse(event)) => self.handle_mouse(event),
-                AppEvent::UiEvent(Event::Paste(paste)) => {
-                    let mut value = self.input.value_and_reset();
-                    value.push_str(&paste);
-
-                    replace_with::replace_with(
-                        &mut self.input,
-                        || Input::new(String::new()),
-                        |input| input.with_value(value),
-                    );
+            let mut processed = 0;
+            if let Some(event) = event {
+                self.handle_app_event(event);
+                processed += 1;
+            }
+            while processed < UI_EVENT_BATCH_SIZE {
+                match self.event_rx.try_recv() {
+                    Ok(event) => {
+                        self.handle_app_event(event);
+                        processed += 1;
+                    }
+                    Err(mpsc::error::TryRecvError::Empty) => break,
+                    Err(mpsc::error::TryRecvError::Disconnected) => {
+                        self.token.cancel();
+                        break;
+                    }
                 }
-                AppEvent::UiEvent(_) => (),
             }
         }
         Ok(())
