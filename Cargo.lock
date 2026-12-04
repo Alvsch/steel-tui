@@ -3436,7 +3436,7 @@ dependencies = [
 [[package]]
 name = "steel-host"
 version = "0.1.0"
-source = "git+https://github.com/Alvsch/steel-plugin#a5d48e781f4ff9d2e4824cf0702ea18df5b9a9fe"
+source = "git+https://github.com/Alvsch/steel-plugin#0a8402cb4aceea69c709fa72285b7854fb4122a2"
 dependencies = [
  "anyhow",
  "rmp-serde",
@@ -3503,7 +3503,7 @@ dependencies = [
 [[package]]
 name = "steel-plugin-core"
 version = "0.1.0"
-source = "git+https://github.com/Alvsch/steel-plugin#a5d48e781f4ff9d2e4824cf0702ea18df5b9a9fe"
+source = "git+https://github.com/Alvsch/steel-plugin#0a8402cb4aceea69c709fa72285b7854fb4122a2"
 dependencies = [
  "rmp-serde",
  "semver",
